@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.mcpserver import MCPServer as _Server
+except ImportError:
+    from mcp.server.fastmcp import FastMCP as _Server
 
 from mcp_server_saxo_openapi.commands import (
     cmd_get_endpoint,
@@ -11,7 +14,7 @@ from mcp_server_saxo_openapi.commands import (
 from mcp_server_saxo_openapi.index import SaxoDocIndex, resolve_spec_dir
 from mcp_server_saxo_openapi.pitfalls import PITFALLS_MD
 
-mcp = FastMCP("SaxoOpenAPIReference")
+mcp = _Server("SaxoOpenAPIReference")
 _index = SaxoDocIndex(resolve_spec_dir())
 
 

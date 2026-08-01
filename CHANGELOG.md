@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.4 — 2026-08-01
+
+### Fixed
+
+- MCP Python SDK v2 対応: `mcp.server.fastmcp.FastMCP` が削除されたため
+  `mcp.server.mcpserver.MCPServer` に移行。`uvx mcp-server-saxo-openapi` が
+  `ModuleNotFoundError: No module named 'mcp.server.fastmcp'` で落ちる問題を修正。
+
+### Changed
+
+- 依存: `mcp>=2.0.0,<3.0.0`（v1 系は互換 import で開発時のみ許容）
+
 ## 0.3.3 — 2026-07-20
 
 ### Fixed
