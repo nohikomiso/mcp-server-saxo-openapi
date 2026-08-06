@@ -19,18 +19,13 @@ def _format_params(params: list, depth: int = 0, max_depth: int = 0) -> list[str
     for param in params:
         indent = "  " * depth
         origin = f" ({param['origin']})" if param.get("origin") else ""
-        line = (
-            f"{indent}- **{param['name']}** (`{param['type']}`){origin}: "
-            f"{param.get('description', '')}"
-        )
+        line = f"{indent}- **{param['name']}** (`{param['type']}`){origin}: {param.get('description', '')}"
         lines.append(line)
 
         children = param.get("children", [])
         if children:
             link = param.get("link") or ""
-            schema_key = (
-                normalize_schema_name(link.split("/schema-")[-1]) if "/schema-" in link else ""
-            )
+            schema_key = normalize_schema_name(link.split("/schema-")[-1]) if "/schema-" in link else ""
             if depth < max_depth:
                 lines.extend(_format_params(children, depth + 1, max_depth))
             else:
@@ -42,11 +37,7 @@ def _format_params(params: list, depth: int = 0, max_depth: int = 0) -> list[str
 def _render_json_sample(sample: Any, label: str) -> str:
     if sample is None:
         return ""
-    body = (
-        json.dumps(sample, indent=2, ensure_ascii=False)
-        if isinstance(sample, (dict, list))
-        else str(sample)
-    )
+    body = json.dumps(sample, indent=2, ensure_ascii=False) if isinstance(sample, (dict, list)) else str(sample)
     return f"\n{label}:\n{body}"
 
 
@@ -57,21 +48,12 @@ def _needs_critical_warning(path: str) -> bool:
 
 def cmd_search_endpoints(index: SaxoDocIndex, query: str) -> str:
     q = query.lower()
-    results = [
-        ep
-        for ep in index.endpoints
-        if q in ep["path"].lower()
-        or q in ep["name"].lower()
-        or q in ep["service"].lower()
-        or q in ep["category"].lower()
-    ]
+    results = [ep for ep in index.endpoints if q in ep["path"].lower() or q in ep["name"].lower() or q in ep["service"].lower() or q in ep["category"].lower()]
     if not results:
         return f"No endpoints found matching '{query}'."
     lines = [f"Found {len(results)} endpoint(s) matching '{query}':\n"]
     for ep in results:
-        lines.append(
-            f"  [{ep['service']}/{ep['category']}] {ep['method']} {ep['path']} -> {ep['name']}"
-        )
+        lines.append(f"  [{ep['service']}/{ep['category']}] {ep['method']} {ep['path']} -> {ep['name']}")
     return "\n".join(lines)
 
 
@@ -120,10 +102,7 @@ def cmd_get_endpoint(index: SaxoDocIndex, method: str, path: str, depth: int = 0
         out.append("- Market Order: 'OrderType'='Market', 'OrderPrice' is NOT used.")
         out.append("- Limit Order:  'OrderType'='Limit', 'OrderPrice' (Limit Price) is REQUIRED.")
         out.append("- Stop Order:   'OrderType'='Stop', 'TriggerPrice' is REQUIRED.")
-        out.append(
-            "- If-Done OCO:  Nest child orders in the 'Orders' list with "
-            "'OrderRelation'='IfDone' or 'IfDoneOco'."
-        )
+        out.append("- If-Done OCO:  Nest child orders in the 'Orders' list with 'OrderRelation'='IfDone' or 'IfDoneOco'.")
         out.append("=" * 40)
 
     out.append(_render_json_sample(match["request_sample"], "Request Sample"))

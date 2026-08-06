@@ -20,10 +20,7 @@ from mcp_server_saxo_openapi.index import SaxoDocIndex, resolve_spec_dir
 
 
 def version_string() -> str:
-    return (
-        f"mcp-server-saxo-openapi {__version__} "
-        f"(spec snapshot {SPEC_SNAPSHOT_DATE}; saxo RN through {SAXO_RELEASE_NOTES_THROUGH})"
-    )
+    return f"mcp-server-saxo-openapi {__version__} (spec snapshot {SPEC_SNAPSHOT_DATE}; saxo RN through {SAXO_RELEASE_NOTES_THROUGH})"
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.5 — 2026-08-07
+
+### Added
+
+- `pitfalls.md` §6: nested orders (TP/SL, OCO, IfDone) require `ManualOrder` on **all**
+  items in `Orders[]`.
+
+### Fixed
+
+- `index.py`: `except` 句を Python 3.11–3.13 互換のタプル形式に修正（`uvx` smoke での SyntaxError を解消）。
+
 ## 0.3.4 — 2026-08-01
 
 ### Fixed

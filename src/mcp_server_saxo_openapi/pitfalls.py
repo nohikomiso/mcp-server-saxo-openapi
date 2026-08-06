@@ -59,6 +59,9 @@ The same numeric UIC is **not** reusable across asset classes.
 
 ## 5. Mandatory Precheck
 When operating in unverified environments or with new asset classes, your code MUST call `POST /trade/v2/orders/precheck` before sending the actual `POST /trade/v2/orders`. This validates the order parameters safely without execution.
+
+## 6. Nested Orders (TP/SL, OCO, IfDone) require ManualOrder on ALL items
+When sending parent/child orders via `Orders: [...]`, EVERY nested child order item MUST explicitly include `"ManualOrder": true` (or `false`) matching the parent order. Omitting `"ManualOrder"` on any child order causes an API error (`400 Bad Request: "The current platform requires ManualOrder to be specified as true or false on all orders"`).
 """
 
 CRITICAL_WARNING_HEADER = """================================================================================
