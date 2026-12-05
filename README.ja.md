@@ -9,14 +9,14 @@
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
 ![CLI](https://img.shields.io/badge/CLI-saxo--doc--helper-blue.svg)
-![MCP](https://img.shields.io/badge/MCP-FastMCP-orange.svg)
+![MCP](https://img.shields.io/badge/MCP-MCPServer-orange.svg)
 ![Spec updated](https://img.shields.io/github/last-commit/nohikomiso/mcp-server-saxo-openapi/main?label=spec%20updated)
 
-**版 0.3.5** · 仕様スナップショット: 2026-07-08
+**版 0.3.6** · 仕様スナップショット: 2026-07-08
 
 ターミナル、または Cursor / Claude Desktop などの MCP クライアントから、**サクソバンク証券（Saxo Bank）** OpenAPI のエンドポイント仕様を参照できます。AI エージェントがコードを書く前に、パラメータ・サンプル JSON・Saxo 特有の罠（pitfalls）を学ぶための**辞書サーバー**です（取引の実行はしません）。
 
-クロール済み `spec/json`（84 ファイル）をパッケージに同梱し、ネストパラメータ・Request/Response サンプル・スキーマドリルダウンを提供します。
+クロール済み `spec/json`（82 ファイル）をパッケージに同梱し、ネストパラメータ・Request/Response サンプル・スキーマドリルダウンを提供します。
 
 **要件:** Python 3.11 以上
 
@@ -79,13 +79,15 @@ uvx --from mcp-server-saxo-openapi saxo-doc-helper --version
 | `get_saxo_endpoint_spec(method, path, depth?)` | パラメータ・サンプル・警告 |
 | `get_saxo_schema_spec(schema_name, depth?)` | ネストスキーマの詳細 |
 | `get_saxo_workflow_guide(use_case)` | `close_position` / `if_done_oco` |
-| `saxo://docs/pitfalls.md` | Saxo 特有の罠と回避策 |
+| `saxo://docs/pitfalls.md` | Saxo 特有の罠と回避策（Netting・ForceOpen 決済・Option・StopIfTraded・ManualOrder・OrderId 形状・429/ENS `$skip`・InfoPrices/MD 権限・WS デルタ等） |
 
 ---
 
-## 0.3.0 の変更点
+## 主な変更点（0.3.x）
 
-0.2.0 は単一の `saxo_openapi.json` で lookup しており、仕様が浅くなっていました。**0.3.0 で rich な `spec/json` 方式に復帰**しつつ、0.2.0 の pitfalls と警告は維持しています。
+- **0.3.6**: `pitfalls.md` を拡充 — 429 / ENS `$skip` 非対応・ネットマージ約定追跡（§8）、`InfoPrices` 応答形状揺れ・4層 MD 権限ゲート（§9）、WebSocket バイナリフレーム・デルタ `null` 削除・`_resetsubscriptions`（§10）、環境不一致 401・`ChangeOrder`（§11）、`PartiallyClosed` ゴースト `RelatedPositionId`（§1b）を追加し、`if_done_oco` の `ManualOrder` 必須ガイド・ENS/InfoPrices/WS ヒントを反映。
+- **0.3.5**: `pitfalls.md` §6（ネスト子注文の `ManualOrder` 必須）と Python 3.11–3.13 互換修正。
+- **0.3.0**: `spec/json` インデックス方式に復帰しつつ、pitfalls と警告を維持。
 
 詳細は [CHANGELOG.md](https://github.com/nohikomiso/mcp-server-saxo-openapi/blob/main/CHANGELOG.md)。
 

@@ -2,7 +2,7 @@
 
 A specialized [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server acting as a **reference manual and knowledge base** for the Saxo Bank OpenAPI.
 
-**Version:** 0.3.5 · **Spec snapshot:** 2026-07-08
+**Version:** 0.3.6 · **Spec snapshot:** 2026-07-08
 
 ## Purpose
 
@@ -27,7 +27,7 @@ It helps AI agents generate Saxo Bank API code by combining:
 
 | URI | Description |
 |-----|-------------|
-| `saxo://docs/pitfalls.md` | Netting, ForceOpen close (§1b), Stop/StopIfTraded, IsForceOpen, UIC, Precheck. |
+| `saxo://docs/pitfalls.md` | Netting, ForceOpen close (§1b), StockOption (§1c), Stop/StopIfTraded, IsForceOpen, UIC, Precheck, ManualOrder (§6), OrderId shape (§7), Rate limits & ENS (§8), InfoPrices & MD gates (§9), WebSocket deltas (§10), Gateway/ChangeOrder (§11). |
 
 ## Installation
 
@@ -51,9 +51,11 @@ uvx --from mcp-server-saxo-openapi saxo-doc-helper search-endpoints orders
 uvx --from mcp-server-saxo-openapi saxo-doc-helper get-endpoint POST /trade/v2/orders --depth 1
 ```
 
-## What changed in 0.3.0
+## Recent changes (0.3.x)
 
-0.2.0 mistakenly used a single `saxo_openapi.json` for lookup (shallow schemas). **0.3.0 restores the rich `spec/json` index** while keeping pitfalls and warnings from 0.2.0.
+- **0.3.6**: Expanded `pitfalls.md` with HTTP 429 / ENS `$skip`-unsupported pagination & net-merge fill tracking (§8), `InfoPrices` payload variations & 4-layer Market Data gate (§9), WebSocket binary framing / delta `null` deletion / `_resetsubscriptions` (§10), Gateway 401 & `ChangeOrder` (§11), plus `PartiallyClosed` ghost `RelatedPositionId` (§1b), `ManualOrder` in `if_done_oco`, and `/ens/` / `/infoprices` / `/streaming` hints.
+- **0.3.5**: Added `pitfalls.md` §6 (nested `Orders[]` require `ManualOrder`) and Python 3.11–3.13 exception syntax fix.
+- **0.3.0**: Restored the rich `spec/json` index (82 endpoint/schema files) while keeping pitfalls and critical warnings.
 
 See [CHANGELOG.md](https://github.com/nohikomiso/mcp-server-saxo-openapi/blob/main/CHANGELOG.md).
 

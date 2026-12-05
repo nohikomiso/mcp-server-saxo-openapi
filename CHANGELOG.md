@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.6 — 2026-12-05
+
+### Added
+
+- `pitfalls.md` §8: HTTP 429 rate-limit buckets (`X-RateLimit-*`, `SessionOrders` ~1 req/s, `AppDay` long-reset cap), ENS `GET /ens/v1/activities` `$skip` unsupported (time-slice bisection required), and net-merge `SourceOrderId` fill tracking (`FinalFill` via ENS).
+- `pitfalls.md` §9: `InfoPrices` / `InfoPrice` response shape variations (list vs `Data[]` vs single `Quote` object) and the 4-layer Market Data delay / `NoAccess` gate (`MarketDataViaOpenApiTermsAccepted`, `TradeLevel=FullTradingAndChat`, Primary session steal by TraderGO, SIM `NoAccess` for non-FX REST quotes).
+- `pitfalls.md` §10: WebSocket streaming pitfalls (binary framing, JSON delta `null` key deletion, `__meta_deleted` / sparse row removal, `_resetsubscriptions` recovery, `PUT /streaming/ws/authorize`, HTTP 409 on connect).
+- `pitfalls.md` §11: Gateway environment mismatch (SIM vs Live HTTP 401), `OrderValueTooLarge` / `OnWrongSideOfMarket`, and `PATCH /trade/v2/orders` (`ChangeOrder`) required fields.
+- `commands.py`: Added `ManualOrder` requirement to `if_done_oco` workflow guide and `POST /trade/v2/orders` tips, plus `pitfalls.md` reminders on `/ens/`, `/infoprices`, and `/streaming` lookups.
+
+### Changed
+
+- `pitfalls.md` §1b: Clarified `PartiallyClosed` ghost `RelatedPositionId` behavior and `strict_lineage=True` / `close_force_open_with_recovery` guidance (`allow_clear_force_open=False`, `allow_fifo_fallback=False` defaults); `flatten_force_open` / `ClearForceOpen` flattens the **entire UIC net** (including non-FO FIFO).
+- `pitfalls.md` §7: Nested ForceOpen Limit/Stop may show `PositionId=null` on OpenOrders while still Working; cancel by nested `OrderId`; use `saxo_api_client.exceptions.extract_order_id_from_response`.
+
 ## 0.3.5 — 2026-08-07
 
 ### Added

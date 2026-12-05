@@ -54,10 +54,31 @@ class TestTools(unittest.TestCase):
         self.assertNotIn('OrderRelation: Must be set to "ClosePosition"', result)
 
     def test_pitfalls_resource(self) -> None:
-        self.assertEqual(get_pitfalls(), PITFALLS_MD)
-        self.assertIn("Precheck", get_pitfalls())
-        self.assertIn("1b. ForceOpen close", get_pitfalls())
-        self.assertIn("nested", get_pitfalls().lower())
+        pitfalls = get_pitfalls()
+        self.assertEqual(pitfalls, PITFALLS_MD)
+        self.assertIn("Precheck", pitfalls)
+        self.assertIn("1b. ForceOpen close", pitfalls)
+        self.assertIn("nested", pitfalls.lower())
+        self.assertIn("PartiallyClosed", pitfalls)
+        self.assertIn("8. Rate Limits", pitfalls)
+        self.assertIn("$skip", pitfalls)
+        self.assertIn("9. `InfoPrices`", pitfalls)
+        self.assertIn("10. WebSocket Streaming Pitfalls", pitfalls)
+        self.assertIn("_resetsubscriptions", pitfalls)
+        self.assertIn("11. Gateway Mismatch", pitfalls)
+
+    def test_workflow_guide_if_done_oco_mentions_manual_order(self) -> None:
+        result = get_saxo_workflow_guide("if_done_oco")
+        self.assertIn("ManualOrder", result)
+        self.assertIn("IfDoneOco", result)
+
+    def test_ens_and_infoprices_pitfall_hints(self) -> None:
+        ens_res = get_saxo_endpoint_spec("GET", "/ens/v1/activities")
+        self.assertIn("PITFALL HINT", ens_res)
+        self.assertIn("$skip", ens_res)
+        ip_res = get_saxo_endpoint_spec("GET", "/trade/v1/infoprices")
+        self.assertIn("PITFALL HINT", ip_res)
+        self.assertIn("pitfalls.md", ip_res)
 
 
 if __name__ == "__main__":

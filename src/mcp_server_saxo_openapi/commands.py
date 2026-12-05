@@ -46,6 +46,29 @@ def _needs_critical_warning(path: str) -> bool:
     return "/orders" in path_lower or "/positions" in path_lower
 
 
+def _pitfall_hint(path: str) -> str | None:
+    path_lower = path.lower()
+    if "/ens/" in path_lower or "clientactivities" in path_lower:
+        return (
+            "ℹ️ [PITFALL HINT] ENS GetActivities does NOT support `$skip` (use time-window bisection) "
+            "and enforces tight per-minute limits (`EnsActivitiesMinute`). "
+            "Read `saxo://docs/pitfalls.md` §8 before writing polling/pagination code."
+        )
+    if "/infoprices" in path_lower or "/prices" in path_lower:
+        return (
+            "ℹ️ [PITFALL HINT] InfoPrices responses vary in shape (list vs `Data[]` vs bare `{Quote}`) "
+            "and non-FX quotes may return `DelayedByMinutes: 15` or `NoAccess` without the 4-layer MD gate. "
+            "Read `saxo://docs/pitfalls.md` §9."
+        )
+    if "/streaming" in path_lower or "subscriptions" in path_lower:
+        return (
+            "ℹ️ [PITFALL HINT] Saxo WebSocket frames are binary-packed, `null` keys in JSON deltas mean DELETE, "
+            "and `_resetsubscriptions` requires REST snapshot re-subscription. "
+            "Read `saxo://docs/pitfalls.md` §10."
+        )
+    return None
+
+
 def cmd_search_endpoints(index: SaxoDocIndex, query: str) -> str:
     q = query.lower()
     results = [ep for ep in index.endpoints if q in ep["path"].lower() or q in ep["name"].lower() or q in ep["service"].lower() or q in ep["category"].lower()]
@@ -78,6 +101,10 @@ def cmd_get_endpoint(index: SaxoDocIndex, method: str, path: str, depth: int = 0
     out: list[str] = []
     if _needs_critical_warning(path):
         out.extend([CRITICAL_WARNING_HEADER, ""])
+    else:
+        hint = _pitfall_hint(path)
+        if hint:
+            out.extend([hint, ""])
 
     out.extend(
         [
@@ -103,6 +130,8 @@ def cmd_get_endpoint(index: SaxoDocIndex, method: str, path: str, depth: int = 0
         out.append("- Limit Order:  'OrderType'='Limit', 'OrderPrice' (Limit Price) is REQUIRED.")
         out.append("- Stop Order:   'OrderType'='Stop', 'TriggerPrice' is REQUIRED.")
         out.append("- If-Done OCO:  Nest child orders in the 'Orders' list with 'OrderRelation'='IfDone' or 'IfDoneOco'.")
+        out.append("- ManualOrder:  Must be set explicitly (true/false) on parent AND every nested child in 'Orders[]'.")
+        out.append("- IsForceOpen:  Omit on Stock/StockOption; for options use 'ToOpenClose' ('ToOpen'/'ToClose').")
         out.append("=" * 40)
 
     out.append(_render_json_sample(match["request_sample"], "Request Sample"))
@@ -156,8 +185,12 @@ def cmd_get_workflow_guide(use_case: str) -> str:
             "- Nested Orders: [ { Uic, AssetType, Amount, BuySell, OrderType, ... } ]\n"
             "- Prefer library: PositionClose.force_open_market / force_open_limit / "
             "force_open_stop (or SaxoClient.close_force_open_*).\n"
+            "- Partial FO close: if PositionId becomes stale (PartiallyClosed / ghost RelatedPositionId), "
+            "use SaxoClient.resolve_force_open_close_target(..., strict_lineage=True) or "
+            "SaxoClient.close_force_open_with_recovery(..., strict_lineage=True).\n"
             "- Cleanup residue: ClearForceOpen=True market "
-            "(PositionClose.clear_force_open_market / SaxoClient.flatten_force_open).\n\n"
+            "(PositionClose.clear_force_open_market / SaxoClient.flatten_force_open) — "
+            "WARNING: flattens the ENTIRE UIC net including non-FO FIFO legs.\n\n"
             "Note on OrderRelation=ClosePosition:\n"
             "Some docs mention OrderRelation=ClosePosition with PositionId. "
             "Do not rely on that alone for ForceOpen — use the nested Orders[] shape. "
@@ -173,11 +206,13 @@ def cmd_get_workflow_guide(use_case: str) -> str:
             "Saxo Bank API Workflow: If-Done / OCO (Take Profit & Stop Loss)\n"
             "Construct a single nested structure and POST to `/trade/v2/orders`.\n\n"
             "Structure:\n"
-            '- Main Order: OrderType="Limit", OrderRelation="StandAlone"\n'
+            '- Main Order: OrderType="Limit", OrderRelation="StandAlone", ManualOrder=true|false\n'
             "  - Orders (child orders):\n"
-            '    - Take Profit: OrderType="Limit", OrderRelation="IfDone", OrderPrice=<TP>\n'
-            '    - Stop Loss: OrderType="Stop", OrderRelation="IfDone", TriggerPrice=<SL>\n\n'
+            '    - Take Profit: OrderType="Limit", OrderRelation="IfDone", OrderPrice=<TP>, ManualOrder=true|false\n'
+            '    - Stop Loss: OrderType="Stop" (or "StopIfTraded"), OrderRelation="IfDone", TriggerPrice=<SL>, ManualOrder=true|false\n\n'
             "Notes:\n"
-            '- Group TP and SL as OCO with OrderRelation="IfDoneOco".'
+            '- Group TP and SL as OCO with OrderRelation="IfDoneOco".\n'
+            '- CRITICAL (§6): Every nested child order inside Orders[] MUST explicitly set "ManualOrder": true (or false) matching the parent, or Saxo returns 400 Bad Request.\n'
+            "- Omit IsForceOpen on Stock / StockOption; check SupportedOrderTypes for Stop vs StopIfTraded."
         )
     return f"Unknown use case '{use_case}'. Available: 'close_position', 'if_done_oco'."
