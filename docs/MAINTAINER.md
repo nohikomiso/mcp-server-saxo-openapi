@@ -1,4 +1,4 @@
-# Maintainer guide (0.3.0+)
+# Maintainer guide
 
 ## Layout
 
@@ -19,6 +19,7 @@
    - `SPEC_FRESHNESS.md` `package_version`
    - README / README.ja Version 行
 4. Confirm `uv run saxo-doc-helper --version` matches before upload.
+5. Run metadata gate: `uv run python -m unittest tests.test_release_metadata -v`
 
 ## Tests
 
@@ -101,6 +102,8 @@ uvx twine upload dist/*
 
 タグと GitHub Release は **公開リポ** [`nohikomiso/mcp-server-saxo-openapi`](https://github.com/nohikomiso/mcp-server-saxo-openapi) のみ。親 monorepo に `vX.Y.Z` を切らない。
 
+**タグ push だけでは不十分。** 各版で GitHub **Release** を作成し、現行版には `--latest` を付ける。Release 本文は `CHANGELOG.md` の該当節を切り出す（親リポ [pypi-publish スキル](https://github.com/nohikomiso/saxso_option_trader/blob/master/.cursor/skills/pypi-publish/SKILL.md) のスニペット正本）。
+
 ```bash
 # 親リポなど安全な cwd にいること
 TMP=$(mktemp -d)
@@ -119,7 +122,9 @@ git checkout HEAD -- .gitignore CONTRIBUTING.md 2>/dev/null || true
 git add -u && git commit -m "release: vX.Y.Z …"
 git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin main && git push origin vX.Y.Z
-# 任意: gh release create / GitHub API
+# 必須: GitHub Release（CHANGELOG 節を notes に）
+gh release create vX.Y.Z -R nohikomiso/mcp-server-saxo-openapi \
+  --title "vX.Y.Z" --notes-file /tmp/notes-X.Y.Z.md --latest
 cd /path/to/parent   # 必ず先に戻る
 rm -rf "$TMP"
 ```
