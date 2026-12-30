@@ -12,7 +12,7 @@
 ![MCP](https://img.shields.io/badge/MCP-MCPServer-orange.svg)
 ![Spec updated](https://img.shields.io/github/last-commit/nohikomiso/mcp-server-saxo-openapi/main?label=spec%20updated)
 
-**版 0.3.6** · 仕様スナップショット: 2026-07-08
+**版 0.3.7** · 仕様スナップショット: 2026-07-08
 
 ターミナル、または Cursor / Claude Desktop などの MCP クライアントから、**サクソバンク証券（Saxo Bank）** OpenAPI のエンドポイント仕様を参照できます。AI エージェントがコードを書く前に、パラメータ・サンプル JSON・Saxo 特有の罠（pitfalls）を学ぶための**辞書サーバー**です（取引の実行はしません）。
 
@@ -25,6 +25,8 @@
 ## これは何か / 何かではないか
 
 **目的:** AI エージェント（や開発者）が Saxo OpenAPI の使い方を理解するためのリファレンス。
+
+> **Read-Only トークン ≠ RT 気配:** **Live Read-Only OAuth トークン**は認証と L1（アプリ読み取り）まで。**リアルタイム `infoprices`・`Greeks`** には **L3**（OpenAPI マーケットデータ規約）と **L4**（セッション Primary / `TradeLevel: FullTradingAndChat` の capabilities PATCH — 発注ではない）が別途必要。初めて `infoprices` / `Greeks` を触る前に **`get_saxo_workflow_guide(use_case="realtime_market_data")`** または **`saxo://docs/realtime-market-data-gate.md`** と pitfalls **§9a** を読むこと。
 
 **できること**
 
@@ -78,13 +80,15 @@ uvx --from mcp-server-saxo-openapi saxo-doc-helper --version
 | `search_saxo_endpoints(query)` | キーワードでエンドポイント検索 |
 | `get_saxo_endpoint_spec(method, path, depth?)` | パラメータ・サンプル・警告 |
 | `get_saxo_schema_spec(schema_name, depth?)` | ネストスキーマの詳細 |
-| `get_saxo_workflow_guide(use_case)` | `close_position` / `if_done_oco` |
-| `saxo://docs/pitfalls.md` | Saxo 特有の罠と回避策（Netting・ForceOpen 決済・Option・StopIfTraded・ManualOrder・OrderId 形状・429/ENS `$skip`・InfoPrices/MD 権限・WS デルタ等） |
+| `get_saxo_workflow_guide(use_case)` | `realtime_market_data` / `close_position` / `if_done_oco` |
+| `saxo://docs/pitfalls.md` | Saxo 特有の罠（§9a Read-Only vs RT MD 含む） |
+| `saxo://docs/realtime-market-data-gate.md` | L1–L4 チェックリスト・症状・FieldGroups・L4 PATCH |
 
 ---
 
 ## 主な変更点（0.3.x）
 
+- **0.3.7**: pitfalls **§9a**（Read-Only トークンと RT 気配の混同防止）、ワークフロー **`realtime_market_data`**、リソース `saxo://docs/realtime-market-data-gate.md`、infoprices / capabilities / users/me のオンボーディングヒント。
 - **0.3.6**: `pitfalls.md` を拡充 — 429 / ENS `$skip` 非対応・ネットマージ約定追跡（§8）、`InfoPrices` 応答形状揺れ・4層 MD 権限ゲート（§9）、WebSocket バイナリフレーム・デルタ `null` 削除・`_resetsubscriptions`（§10）、環境不一致 401・`ChangeOrder`（§11）、`PartiallyClosed` ゴースト `RelatedPositionId`（§1b）を追加し、`if_done_oco` の `ManualOrder` 必須ガイド・ENS/InfoPrices/WS ヒントを反映。
 - **0.3.5**: `pitfalls.md` §6（ネスト子注文の `ManualOrder` 必須）と Python 3.11–3.13 互換修正。
 - **0.3.0**: `spec/json` インデックス方式に復帰しつつ、pitfalls と警告を維持。
@@ -96,6 +100,7 @@ uvx --from mcp-server-saxo-openapi saxo-doc-helper --version
 ## 既知の制限
 
 - 警告はソフト示唆であり、エージェントが `pitfalls.md` を読み飛ばす場合がある
+- **OAuth トークン取得だけではマーケットデータ設定は完了しない** — L3 規約と L4 セッション昇格が未達だと遅延気配・`Greeks: null` のままになりうる
 - 一部エンドポイントでは `response_parameters` ツリーが薄い（`response_sample` の方が信頼できる）
 - pitfalls は実務知見ベース。公式ドキュメントの完全代替ではない
 

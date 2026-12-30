@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> None:
 
     elif parsed.command == "workflow-guide":
         if not parsed.args:
-            print("Usage: workflow-guide <close_position|if_done_oco>")
+            print("Usage: workflow-guide <close_position|if_done_oco|realtime_market_data>")
             sys.exit(1)
         print(cmd_get_workflow_guide(parsed.args[0]))
 

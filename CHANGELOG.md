@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.7 — 2026-12-31
+
+### Added
+
+- `pitfalls.md` **§9a**: Read-Only Live token vs real-time InfoPrices/Greeks (L1–L4 gate summary; links to full §9).
+- `get_saxo_workflow_guide` use case **`realtime_market_data`** (four-layer checklist, symptoms, FieldGroups, L4 session PATCH — not order placement, agent anti-patterns).
+- MCP resource `saxo://docs/realtime-market-data-gate.md` (same workflow content for `FetchMcpResource`).
+- PITFALL HINTS on `/infoprices`, `/prices`, `/sessions/capabilities`, `/users/me`; search onboarding footer for infoprices/Greeks/capabilities queries.
+
+### Changed
+
+- README / README.ja: “Read-Only token ≠ RT quotes” onboarding box and Known limitations (OAuth alone does not complete MD setup).
+- Tool docstrings: call `realtime_market_data` before first infoprices/Greeks/capabilities work.
+
 ## 0.3.6 — 2026-12-05
 
 ### Added

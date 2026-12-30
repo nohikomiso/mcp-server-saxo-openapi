@@ -12,6 +12,17 @@ from mcp_server_saxo_openapi.index import (
     normalize_schema_name,
 )
 from mcp_server_saxo_openapi.pitfalls import CRITICAL_WARNING_HEADER
+from mcp_server_saxo_openapi.realtime_market_data import REALTIME_MARKET_DATA_WORKFLOW
+
+_REALTIME_MD_ONBOARDING = (
+    "Before coding against InfoPrices/Greeks or delayed quotes: "
+    "get_saxo_workflow_guide(use_case=\"realtime_market_data\") or "
+    "saxo://docs/realtime-market-data-gate.md; pitfalls §9a."
+)
+
+_SEARCH_ONBOARDING_TRIGGERS = frozenset(
+    {"infoprices", "greeks", "capabilities", "sessions", "users/me"}
+)
 
 
 def _format_params(params: list, depth: int = 0, max_depth: int = 0) -> list[str]:
@@ -57,8 +68,21 @@ def _pitfall_hint(path: str) -> str | None:
     if "/infoprices" in path_lower or "/prices" in path_lower:
         return (
             "ℹ️ [PITFALL HINT] InfoPrices responses vary in shape (list vs `Data[]` vs bare `{Quote}`) "
-            "and non-FX quotes may return `DelayedByMinutes: 15` or `NoAccess` without the 4-layer MD gate. "
-            "Read `saxo://docs/pitfalls.md` §9."
+            "and non-FX quotes may return `DelayedByMinutes: 15`, `Greeks: null`, or `NoAccess` without "
+            "the 4-layer MD gate (Read-Only token alone is not enough). "
+            "Read `saxo://docs/pitfalls.md` §9a–§9; run get_saxo_workflow_guide(use_case=\"realtime_market_data\") "
+            "or `saxo://docs/realtime-market-data-gate.md`."
+        )
+    if "/sessions/capabilities" in path_lower:
+        return (
+            "ℹ️ [PITFALL HINT] Session capabilities control L4 (TradeLevel / Primary). "
+            "PATCH TradeLevel to FullTradingAndChat is session upgrade, not order placement. "
+            "Read pitfalls §9a; get_saxo_workflow_guide(use_case=\"realtime_market_data\")."
+        )
+    if "/users/me" in path_lower:
+        return (
+            "ℹ️ [PITFALL HINT] Check `MarketDataViaOpenApiTermsAccepted` (L3) before blaming infoprices delays. "
+            "get_saxo_workflow_guide(use_case=\"realtime_market_data\"); pitfalls §9a."
         )
     if "/streaming" in path_lower or "subscriptions" in path_lower:
         return (
@@ -77,6 +101,8 @@ def cmd_search_endpoints(index: SaxoDocIndex, query: str) -> str:
     lines = [f"Found {len(results)} endpoint(s) matching '{query}':\n"]
     for ep in results:
         lines.append(f"  [{ep['service']}/{ep['category']}] {ep['method']} {ep['path']} -> {ep['name']}")
+    if any(trigger in q for trigger in _SEARCH_ONBOARDING_TRIGGERS):
+        lines.extend(["", f"ℹ️ [ONBOARDING] {_REALTIME_MD_ONBOARDING}"])
     return "\n".join(lines)
 
 
@@ -91,7 +117,11 @@ def cmd_get_endpoint(index: SaxoDocIndex, method: str, path: str, depth: int = 0
 
     if match is None:
         candidates = [ep for ep in index.endpoints if path.rstrip("s") in ep["path"] or path in ep["path"]]
-        lines = [f'Error: Endpoint "{method} {path}" not found.']
+        lines: list[str] = []
+        hint = _pitfall_hint(path)
+        if hint:
+            lines.extend([hint, ""])
+        lines.append(f'Error: Endpoint "{method} {path}" not found.')
         if candidates:
             lines.append("\nDid you mean one of these?")
             for candidate in candidates[:5]:
@@ -215,4 +245,9 @@ def cmd_get_workflow_guide(use_case: str) -> str:
             '- CRITICAL (§6): Every nested child order inside Orders[] MUST explicitly set "ManualOrder": true (or false) matching the parent, or Saxo returns 400 Bad Request.\n'
             "- Omit IsForceOpen on Stock / StockOption; check SupportedOrderTypes for Stop vs StopIfTraded."
         )
-    return f"Unknown use case '{use_case}'. Available: 'close_position', 'if_done_oco'."
+    if use_case == "realtime_market_data":
+        return REALTIME_MARKET_DATA_WORKFLOW.strip()
+    return (
+        f"Unknown use case '{use_case}'. Available: "
+        "'close_position', 'if_done_oco', 'realtime_market_data'."
+    )

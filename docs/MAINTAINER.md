@@ -4,7 +4,7 @@
 
 | Path | Role |
 |------|------|
-| `src/mcp_server_saxo_openapi/server.py` | MCPServer / FastMCP compat (4 tools + pitfalls resource) |
+| `src/mcp_server_saxo_openapi/server.py` | MCPServer / FastMCP compat (4 tools + pitfalls + realtime-market-data-gate resources) |
 | `src/mcp_server_saxo_openapi/index.py` | `SaxoDocIndex` over `data/json` |
 | `src/mcp_server_saxo_openapi/data/json/` | Bundled crawled spec (shipped in wheel) |
 

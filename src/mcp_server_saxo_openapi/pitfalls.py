@@ -1,6 +1,8 @@
 """Pitfalls survival guide for AI agents (MCP resource content)."""
 
-PITFALLS_MD = """# Saxo Bank OpenAPI Pitfalls & Workarounds
+from mcp_server_saxo_openapi.realtime_market_data import PITFALL_SECTION_9A
+
+_PITFALLS_BEFORE_9A = """# Saxo Bank OpenAPI Pitfalls & Workarounds
 
 > **IMPORTANT:** This document describes critical behaviors and limitations of the Saxo Bank OpenAPI that are NOT officially documented or are easily misunderstood. AI Agents MUST read and follow these rules before writing any execution code.
 
@@ -84,7 +86,9 @@ Saxo returns per-dimension rate-limit headers on every response: `X-RateLimit-{D
 *   **Do NOT poll ENS for parked/working orders**: Polling `GET /ens/v1/activities` on every loop tick for resting Limit/Stop orders exhausts `EnsActivitiesMinute` (60/min) and triggers HTTP 429. Query ENS only for **in-flight** orders at `<= 1 req/s`, and use a short local cooldown (e.g. 60s) with `retry_on_rate_limit=False` on hot-path polling.
 *   **Net-merge fill tracking (`Intraday` + `FifoRealTime`)**: When multiple orders on the same UIC net-merge into a single position row, `PositionsQuery`'s `PositionBase.SourceOrderId` / `ExternalReference` may **not** update on subsequent fills. Correlate fills via Portfolio Orders WS or `GET /ens/v1/activities?Activities=Orders&SourceOrderId=...` (`FinalFill`).
 
-## 9. `InfoPrices` Response Shape & Market Data Delay / `NoAccess` Gate
+"""
+
+_PITFALLS_FROM_9 = """## 9. `InfoPrices` Response Shape & Market Data Delay / `NoAccess` Gate
 *   **Non-uniform `InfoPrices` / `InfoPrice` payload**: Depending on environment and parameters (e.g. Live single-instrument vs SIM multi-Uic), responses may be a JSON `list`, `{"Data": [...]}`, or a bare single object `{"Quote": {...}}` with **no** `Data` wrapper. Always normalize (e.g. `normalize_infoprice_rows` / `SaxoClient.iter_price_quotes`).
 *   **4-layer Market Data gate (`DelayedByMinutes: 15` / `NoAccess`)**: Even with a paid exchange data subscription on a Live account, `infoprices` and price streams stay delayed unless ALL four layers hold:
     1. Developer App has read access (ReadOnly app can GET quotes; trading requires Trade permission).
@@ -92,6 +96,7 @@ Saxo returns per-dimension rate-limit headers on every response: `X-RateLimit-{D
     3. `GET /port/v1/users/me` → `MarketDataViaOpenApiTermsAccepted` is `true` (**cannot** be patched via API — must be accepted in TraderGO UI under Account → OpenAPI data access).
     4. Session is Primary (`OAPI.OP.TakeTradeSession`) and `PATCH /root/v1/sessions/capabilities` sets `TradeLevel: "FullTradingAndChat"`. Note: opening TraderGO in a browser steals the Primary session and downgrades the API session back to delayed.
 *   **SIM environment quote coverage**: On SIM (e.g. Japan demo), `FxSpot` quotes are real-time (`DelayedByMinutes: 0`, `PriceTypeBid/Ask: "Tradable"`), while US stocks/CFDs/options often return `PriceTypeBid/Ask: "NoAccess"` (not even 15-min delayed). However, open option position **Greeks** still update via Portfolio WebSocket (`FieldGroups=Greeks`).
+*   **Read-Only Live token**: HTTP 200 bid/ask does not prove real-time or Greeks — see **§9a** and `get_saxo_workflow_guide(use_case="realtime_market_data")`. TraderGO stealing Primary: see §9a (layer 4 checklist).
 
 ## 10. WebSocket Streaming Pitfalls (`/oapi/streaming/ws/connect`)
 *   **Binary framing**: Saxo WS frames are binary packets: `msgId` (uint64 LE) + 2B reserved + `refidLen` (uint8) + `refid` (UTF-8) + `payloadFmt` (uint8, `0`=JSON) + `payloadSize` (int32 LE) + `payload`. Multiple messages may be packed in one WS frame — loop until buffer exhausted (`saxo_api_client.contrib.ws.decode_ws_msg`).
@@ -106,6 +111,8 @@ Saxo returns per-dimension rate-limit headers on every response: `X-RateLimit-{D
 *   **`OnWrongSideOfMarket`**: `Limit` / `Stop` orders priced on the invalid side of current Bid/Ask (or equal to market) are rejected.
 *   **Modifying orders (`PATCH /trade/v2/orders`)**: Must include `AccountKey`, `OrderId`, `OrderPrice`, positive `Amount`, `AssetType`, `OrderType`, `OrderDuration` (`{"DurationType": ...}`), and `ManualOrder` (`true`/`false`).
 """
+
+PITFALLS_MD = _PITFALLS_BEFORE_9A + PITFALL_SECTION_9A + "\n" + _PITFALLS_FROM_9
 
 CRITICAL_WARNING_HEADER = """================================================================================
 ⚠️ [CRITICAL WARNING] ⚠️

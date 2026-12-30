@@ -5,6 +5,7 @@ from mcp_server_saxo_openapi.index import SaxoDocIndex, resolve_spec_dir
 from mcp_server_saxo_openapi.pitfalls import PITFALLS_MD
 from mcp_server_saxo_openapi.server import (
     get_pitfalls,
+    get_realtime_market_data_gate,
     get_saxo_endpoint_spec,
     get_saxo_schema_spec,
     get_saxo_workflow_guide,
@@ -62,6 +63,7 @@ class TestTools(unittest.TestCase):
         self.assertIn("PartiallyClosed", pitfalls)
         self.assertIn("8. Rate Limits", pitfalls)
         self.assertIn("$skip", pitfalls)
+        self.assertIn("9a. Read-Only token vs real-time market data", pitfalls)
         self.assertIn("9. `InfoPrices`", pitfalls)
         self.assertIn("10. WebSocket Streaming Pitfalls", pitfalls)
         self.assertIn("_resetsubscriptions", pitfalls)
@@ -72,6 +74,20 @@ class TestTools(unittest.TestCase):
         self.assertIn("ManualOrder", result)
         self.assertIn("IfDoneOco", result)
 
+    def test_workflow_guide_realtime_market_data(self) -> None:
+        result = get_saxo_workflow_guide("realtime_market_data")
+        self.assertIn("L1", result)
+        self.assertIn("FullTradingAndChat", result)
+        self.assertIn("Greeks: null", result)
+        self.assertIn("Read-Only", result)
+        self.assertIn("PATCH", result)
+        self.assertIn("not order placement", result.lower())
+
+    def test_realtime_market_data_resource(self) -> None:
+        body = get_realtime_market_data_gate()
+        self.assertIn("Four-layer gate", body)
+        self.assertIn("FullTradingAndChat", body)
+
     def test_ens_and_infoprices_pitfall_hints(self) -> None:
         ens_res = get_saxo_endpoint_spec("GET", "/ens/v1/activities")
         self.assertIn("PITFALL HINT", ens_res)
@@ -79,6 +95,16 @@ class TestTools(unittest.TestCase):
         ip_res = get_saxo_endpoint_spec("GET", "/trade/v1/infoprices")
         self.assertIn("PITFALL HINT", ip_res)
         self.assertIn("pitfalls.md", ip_res)
+        self.assertIn("realtime_market_data", ip_res)
+        ip_list = get_saxo_endpoint_spec("GET", "/trade/v1/infoprices/list")
+        self.assertIn("realtime_market_data", ip_list)
+        cap_res = get_saxo_endpoint_spec("GET", "/root/v1/sessions/capabilities")
+        self.assertIn("realtime_market_data", cap_res)
+
+    def test_search_infoprices_onboarding_footer(self) -> None:
+        result = search_saxo_endpoints("infoprices")
+        self.assertIn("ONBOARDING", result)
+        self.assertIn("realtime_market_data", result)
 
 
 if __name__ == "__main__":
